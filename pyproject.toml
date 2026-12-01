@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resilient-mas"
+version = "0.1.0"
+description = "Planner, parallel workers, and a judge, wired in LangGraph with a fallback loop for tool failures."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "langgraph==1.2.24",
+    "langchain-core==1.8.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+resilient-mas = "resilient_mas.demo:main"
+
+[tool.setuptools.packages.find]
+include = ["resilient_mas*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

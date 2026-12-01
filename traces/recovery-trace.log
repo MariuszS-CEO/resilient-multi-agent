@@ -1,0 +1,51 @@
+scenario=recovery
+task=Prepare a go/no-go brief for extracting the billing service from the monolith into its own deployable.
+model=stub
+fail_times=search_api:2
+---
+2026-11-30T23:14:20.433Z planner.initial items=research,risk,estimate
+2026-11-30T23:14:20.433Z dispatcher.fan_out primary:research attempt=1 tool=search_api | primary:risk attempt=1 tool=risk_matrix | primary:estimate attempt=1 tool=effort_model
+2026-11-30T23:14:20.434Z worker.primary id=research thread=ThreadPoolExecutor-1_0 lane=primary attempt=1 tool=search_api status=error retryable=true error="search_api returned HTTP 503 Service Unavailable"
+2026-11-30T23:14:20.434Z worker.primary id=risk thread=ThreadPoolExecutor-1_0 lane=primary attempt=1 tool=risk_matrix status=ok
+2026-11-30T23:14:20.434Z worker.primary id=estimate thread=ThreadPoolExecutor-1_0 lane=primary attempt=1 tool=effort_model status=ok
+2026-11-30T23:14:20.435Z collector.summary ok=risk,estimate failed=research
+2026-11-30T23:14:20.435Z recovery.decision action=retry round=1 reason="research: attempt 1 failed (search_api returned HTTP 503 Service Unavailable); scheduling attempt 2 of 2"
+2026-11-30T23:14:20.436Z fallback.enter path=retry_loop
+2026-11-30T23:14:20.436Z dispatcher.fan_out primary:research attempt=2 tool=search_api
+2026-11-30T23:14:20.436Z worker.primary id=research thread=MainThread lane=primary attempt=2 tool=search_api status=error retryable=true error="search_api returned HTTP 503 Service Unavailable"
+2026-11-30T23:14:20.436Z collector.summary ok=- failed=research
+2026-11-30T23:14:20.437Z recovery.decision action=backup round=2 reason="research: primary lane exhausted (search_api returned HTTP 503 Service Unavailable); backup tool archive_cache"
+2026-11-30T23:14:20.437Z fallback.enter path=backup_lane
+2026-11-30T23:14:20.437Z dispatcher.fan_out backup:research attempt=1 tool=archive_cache
+2026-11-30T23:14:20.437Z worker.backup id=research thread=MainThread lane=backup attempt=1 tool=archive_cache status=ok
+2026-11-30T23:14:20.438Z collector.summary ok=research failed=-
+2026-11-30T23:14:20.438Z recovery.decision action=report round=3 reason="every work item completed"
+2026-11-30T23:14:20.438Z judge.verdict verdict=degraded_pass
+---
+verdict=degraded_pass
+
+# Go/no-go brief
+
+Task: Prepare a go/no-go brief for extracting the billing service from the monolith into its own deployable.
+
+Verdict: degraded pass
+
+Every required lane produced a usable result. At least one lane recovered through a backup or degraded path, so this brief is fit to read and still needs a live-source confirmation before a final decision.
+
+## Findings
+
+### research (backup, attempt 1, tool archive_cache)
+Archive cache (snapshot age: 14 days): billing still shares the monolith database and the weekly release train. The snapshot predates the latest refund-workflow note, so treat invoice-ownership details as stale. Matched query: Find the current billing boundaries, datastore ownership, and release constraints. Task: Prepare a go/no-go brief for extracting the billing service from the monolith into its own deployable.
+
+### risk (primary, attempt 1, tool risk_matrix)
+Risk matrix: high coupling through the shared invoice tables, medium operational risk from splitting the on-call rotation, and a migration window that must avoid the monthly billing close. Matched query: Score migration risks for extracting billing, including data coupling and on-call load. Task: Prepare a go/no-go brief for extracting the billing service from the monolith into its own deployable.
+
+### estimate (primary, attempt 1, tool effort_model)
+Effort model: large, about two quarters for a schema cut, a dual-write period, and a separate deploy pipeline. Staffing assumption is one senior engineer plus part-time reviews from payments. Matched query: Estimate the effort to extract billing into its own deployable. Task: Prepare a go/no-go brief for extracting the billing service from the monolith into its own deployable.
+
+## Tool failures
+- research lane=primary attempt=1 tool=search_api: search_api returned HTTP 503 Service Unavailable
+- research lane=primary attempt=2 tool=search_api: search_api returned HTTP 503 Service Unavailable
+
+## Recommendation
+Use the findings above with the backup or degraded sources named in the section headings. Re-run live search before a final go decision.

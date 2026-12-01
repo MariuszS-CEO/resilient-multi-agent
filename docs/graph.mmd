@@ -1,0 +1,37 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	planner(planner)
+	dispatcher(dispatcher)
+	primary_worker(primary_worker)
+	backup_worker(backup_worker)
+	degraded_worker(degraded_worker)
+	collector(collector)
+	recovery(recovery)
+	retry_loop(retry_loop)
+	backup_lane(backup_lane)
+	judge(judge)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> planner;
+	backup_lane --> dispatcher;
+	backup_worker --> collector;
+	collector --> recovery;
+	degraded_worker --> collector;
+	dispatcher -. &nbsp;backup&nbsp; .-> backup_worker;
+	dispatcher -. &nbsp;degraded&nbsp; .-> degraded_worker;
+	dispatcher -. &nbsp;primary&nbsp; .-> primary_worker;
+	planner --> dispatcher;
+	primary_worker --> collector;
+	recovery -. &nbsp;backup&nbsp; .-> backup_lane;
+	recovery -. &nbsp;report&nbsp; .-> judge;
+	recovery -. &nbsp;replan&nbsp; .-> planner;
+	recovery -. &nbsp;retry&nbsp; .-> retry_loop;
+	retry_loop --> dispatcher;
+	judge --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
